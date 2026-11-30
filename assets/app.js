@@ -673,12 +673,20 @@
   }
 
   inkCanvas.addEventListener('pointermove', handlePointerMove);
-  inkCanvas.addEventListener('pointerdown', (event) => {
+
+  function handlePointerDown(event) {
+    const target = event.target;
+    if (target instanceof Element && target.closest('.api-link, a, button, input, textarea')) {
+      return;
+    }
+
     event.preventDefault();
     addSplash(event.clientX - canvasRect.left, event.clientY - canvasRect.top);
     lastPointerTime = Date.now();
     wakeLoop();
-  }, { passive: false });
+  }
+
+  document.addEventListener('pointerdown', handlePointerDown, { passive: false });
 
   const contactLink = document.getElementById('contactLink');
   const EMAIL = 'yizhiluoshang@gmail.com';
