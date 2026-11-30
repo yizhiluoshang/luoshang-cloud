@@ -681,25 +681,14 @@
   }, { passive: false });
 
   const contactLink = document.getElementById('contactLink');
-  const toast       = document.getElementById('toast');
-
   const EMAIL = 'yizhiluoshang@gmail.com';
 
   function isValidEmail(value) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
   }
 
-  function showToast(message) {
-    toast.textContent = message;
-    toast.classList.add('show');
-    setTimeout(() => toast.classList.remove('show'), 2200);
-  }
-
   function copyEmail() {
-    if (!isValidEmail(EMAIL)) {
-      showToast('邮箱格式不正确');
-      return;
-    }
+    if (!isValidEmail(EMAIL)) return;
 
     const legacyCopy = () => {
       const input = document.createElement('input');
@@ -709,16 +698,12 @@
       input.style.opacity = '0';
       document.body.appendChild(input);
       input.select();
-      const copied = document.execCommand('copy');
+      document.execCommand('copy');
       document.body.removeChild(input);
-      if (copied) showToast('邮箱已复制到剪贴板');
-      else showToast('复制失败，请手动复制邮箱地址');
     };
 
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(EMAIL)
-        .then(() => showToast('邮箱已复制到剪贴板'))
-        .catch(legacyCopy);
+      navigator.clipboard.writeText(EMAIL).catch(legacyCopy);
     } else {
       legacyCopy();
     }

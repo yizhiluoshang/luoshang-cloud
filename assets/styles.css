@@ -203,36 +203,9 @@ body, h1, p, .ink-text, .record-text, .content {
   -webkit-touch-callout: none;
 }
 
-.api-link, input, a, .toast {
+.api-link, input, a {
   -webkit-user-select: auto;
   pointer-events: auto;
-}
-
-/* ---------- 提示气泡 ---------- */
-.toast {
-  position: fixed;
-  bottom: 80px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #fff;
-  color: #111;
-  border: 1px solid rgba(0, 0, 0, .12);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
-  padding: 14px 28px;
-  border-radius: 30px;
-  font-size: 1rem;
-  z-index: 9999;
-  opacity: 0;
-  transition: opacity .3s ease, transform .3s ease;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.toast.show {
-  opacity: 1;
-  transform: translateX(-50%) translateY(-10px);
 }
 
 /* ---------- 防御拦截遮罩 ---------- */

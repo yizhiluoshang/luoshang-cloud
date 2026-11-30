@@ -36,14 +36,14 @@ luoshang-cloud/
 - **指针拖尾**：跟随鼠标或触摸的平滑墨痕折线，沿途散布随行墨点。
 - **点击墨渍**：点击页面扩散多层涟漪，飞溅墨粒，并散成「落殇」字样的文字墨点，随后回拢消散。
 - **背景山峦与柔光**：背景层缓缓升起的墨色山峦与漂浮柔光。
-- **联系邮箱直复制**：点击「联系邮箱」直接复制 `yizhiluoshang@gmail.com`，并显示成功提示；键盘可通过 Enter 或 Space 触发。
+- **联系邮箱直复制**：点击「联系邮箱」直接复制 `yizhiluoshang@gmail.com`，不显示成功提示；键盘可通过 Enter 或 Space 触发。
 - **访问量统计**：接入 [vercount](https://vercount.one) 的站点访问次数计数。计数仅在 HTTP/HTTPS 部署页面上报，本地 `file://` 预览不会产生访问记录；脚本加载失败、接口不可用或超时后，计数位置显示 `—` 作为兜底。
 - **响应式适配**：移动端字号、间距和粒子数量自适应；桌面端与手机视口均已做冒烟测试。
 
 ### 可访问性与 SEO
 
 - 主体使用 `<main>`，页脚使用 `<footer>`，Canvas 标记为 `aria-hidden`。
-- 邮箱按钮提供 `aria-label` 和键盘操作支持；提示气泡与访问量区域使用 `aria-live`。
+- 邮箱按钮提供 `aria-label` 和键盘操作支持；访问量区域使用 `aria-live`。
 - 配置 canonical、Open Graph、Twitter Card、`robots`、主题色和 Person 类型 JSON-LD。
 
 ### 页面防御
