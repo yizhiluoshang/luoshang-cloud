@@ -64,21 +64,20 @@
       stopLoop();
     }
 
-    const SIZE_THRESHOLD = 160;
+    // 浏览器工具栏、滚动条、地址栏等正常 UI 也会造成内外尺寸差；
+    // 只在差值明显异常且持续存在时触发，避免误封普通窗口。
+    const SIZE_THRESHOLD = 260;
+    let sizeViolationCount = 0;
+
     function probeBySize() {
       const widthDiff = Math.abs(window.outerWidth - window.innerWidth);
       const heightDiff = Math.abs(window.outerHeight - window.innerHeight);
-      if (widthDiff > SIZE_THRESHOLD || heightDiff > SIZE_THRESHOLD) activate();
-    }
-
-    function probeByTiming() {
-      const start = performance.now();
-      debugger;
-      if (performance.now() - start > 100) activate();
+      const abnormal = widthDiff > SIZE_THRESHOLD || heightDiff > SIZE_THRESHOLD;
+      sizeViolationCount = abnormal ? sizeViolationCount + 1 : 0;
+      if (sizeViolationCount >= 3) activate();
     }
 
     setInterval(probeBySize, 1000);
-    setInterval(probeByTiming, 1500);
     probeBySize();
 
     return { activate };
