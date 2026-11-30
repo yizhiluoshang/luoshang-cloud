@@ -994,8 +994,8 @@
     const floatingInks = Array.from({ length: particleCount() }, () => new FloatingInk());
     const mountains    = Array.from({ length: 5 }, () => new Mountain());
     const glows        = Array.from({ length: 7 }, () => new Glow());
-    const trails      = [];
-    const splashes     = [];
+    let trails      = [];
+    let splashes     = [];
 
     /* ============================================================
      * 八、鼠标 / 触摸交互：拖尾与点击墨渍
