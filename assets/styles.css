@@ -27,8 +27,8 @@ p  { font-size: 1.35rem; }
 
 #ink-canvas {
   z-index: 1;
-  opacity: .15;
-  filter: blur(1px);
+  opacity: .85;
+  filter: none;
   pointer-events: auto;
 }
 
@@ -184,7 +184,6 @@ p  { font-size: 1.35rem; }
   p  { font-size: 1.15rem; }
   .record-text { font-size: .75rem; }
   .footer-record { bottom: 16px; }
-  #ink-canvas { filter: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
