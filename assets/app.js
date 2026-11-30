@@ -5,49 +5,6 @@
    * 零、访问量兜底：统计脚本被拦截或加载失败时显示占位符
    * ============================================================ */
   const counterValue = document.getElementById('vercount_value_site_pv');
-  let counterAvailable = false;
-  let vercountScriptLoaded = false;
-  let vercountScriptFailed = false;
-
-  function markCounterUnavailable() {
-    if (counterAvailable || !counterValue) return;
-    counterValue.textContent = '—';
-  }
-
-  if (counterValue) {
-    const watchCounter = () => {
-      const value = counterValue.textContent.trim();
-      if (value && value !== '0') counterAvailable = true;
-    };
-
-    new MutationObserver(watchCounter).observe(counterValue, {
-      characterData: true,
-      childList: true,
-      subtree: true,
-    });
-    watchCounter();
-
-    const statsScript = document.querySelector('script[data-vercount]');
-    if (statsScript) {
-      const resourceLoaded = performance
-        .getEntriesByType('resource')
-        .some((entry) => entry.name.includes('events.vercount.one/js'));
-
-      if (resourceLoaded) vercountScriptLoaded = true;
-
-      statsScript.addEventListener('load', () => {
-        vercountScriptLoaded = true;
-      });
-      statsScript.addEventListener('error', () => {
-        vercountScriptFailed = true;
-        markCounterUnavailable();
-      });
-    }
-
-    window.setTimeout(() => {
-      if (!counterAvailable) markCounterUnavailable();
-    }, 6000);
-  }
 
   /* ============================================================
    * 一、页面防御：iframe 拦截、手势/快捷键屏蔽、调试工具探测
@@ -118,9 +75,12 @@
     }, true);
   })();
 
+  /* ============================================================
+   * 二、全局配置与画布初始化
+   * ============================================================ */
   const CONFIG = {
-    textParticleText: '落殇',
-    maxSplashes: 5,
+    textParticleText: '落殇',   // 点击时散成文字墨点的字样
+    maxSplashes: 5,            // 同屏最多保留的点击墨渍
   };
 
   const inkCanvas  = document.getElementById('ink-canvas');
@@ -153,10 +113,12 @@
   });
   resizeCanvases();
 
+  // 双频正弦扰动，用于墨点漂移方向
   function wave(x, y, time) {
     return Math.sin(x * 0.01 + time) * Math.cos(y * 0.01 + time) * 2;
   }
 
+  // 墨点径向渐变缓存（key：透明度_尺寸）
   const inkGradientCache = new Map();
   function getInkGradient(ctx, opacity, size) {
     const key = `${Math.round(opacity * 100)}_${Math.round(size)}`;
@@ -169,6 +131,9 @@
     return inkGradientCache.get(key);
   }
 
+  /* ============================================================
+   * 三、前景墨点：缓慢漂浮的背景墨粒
+   * ============================================================ */
   class FloatingInk {
     constructor() { this.reset(); }
 
@@ -198,6 +163,7 @@
       this.x += Math.cos(this.angle) * this.speed + wobbleX + this.wind;
       this.y += Math.sin(this.angle) * this.speed + wobbleY;
 
+      // 边缘环绕
       if (this.x < -50) this.x = viewWidth + 50;
       if (this.x > viewWidth + 50) this.x = -50;
       if (this.y < -50) this.y = viewHeight + 50;
@@ -222,6 +188,9 @@
     }
   }
 
+  /* ============================================================
+   * 四、鼠标拖尾：带平滑折线与随行墨点的运动轨迹
+   * ============================================================ */
   class Trail {
     constructor(x, y, angle, power) {
       this.x = x;
@@ -255,6 +224,7 @@
     draw(ctx) {
       if (this.trail.length < 2) return;
 
+      // 二次贝塞尔平滑轨迹
       ctx.beginPath();
       ctx.moveTo(this.trail[0].x, this.trail[0].y);
       for (let i = 1; i < this.trail.length - 1; i++) {
@@ -274,6 +244,8 @@
       ctx.lineJoin = 'round';
       ctx.stroke();
 
+      // 轨迹沿途墨点；保留原始 shadowBlur，否则拖尾墨点边缘会偏硬、偏亮。
+      ctx.shadowBlur = 3;
       this.trail.forEach((point, index) => {
         const ratio = 1 - index / this.trail.length;
         const dotSize = this.size * 0.55 * ratio;
@@ -283,9 +255,13 @@
         ctx.arc(point.x, point.y, dotSize, 0, Math.PI * 2);
         ctx.fill();
       });
+      ctx.shadowBlur = 0;
     }
   }
 
+  /* ============================================================
+   * 五、点击墨渍：扩散涟漪 + 飞溅墨粒 + 文字墨点
+   * ============================================================ */
   class Ripple {
     constructor(x, y, strength, delay = 0) {
       this.x = x;
@@ -316,6 +292,7 @@
     }
   }
 
+  // 文字墨点：离屏画布采样字样像素，再散开后回拢
   const textParticleCache = {
     cache: null,
     fontSize: 100,
@@ -421,6 +398,8 @@
           dotGradientCache.set(gradientKey, gradient);
         }
 
+        // 每次绘制先重置变换，避免上一个粒子的 translate 累积漂移；
+        // 原始实现这里使用 setTransform，文字粒子才会准确回到字形位置。
         ctx.setTransform(1, 0, 0, 1, particle.x, particle.y);
         ctx.rotate(particle.rotation);
         ctx.globalAlpha = alpha;
@@ -462,7 +441,7 @@
         this.ripples.push(new Ripple(
           this.x + (Math.random() - 0.5) * 12,
           this.y + (Math.random() - 0.5) * 12,
-          0.85 + Math.random() * 0.45, 
+          0.85 + Math.random() * 0.45,
           i * 2.8,
         ));
       }
@@ -522,6 +501,9 @@
     }
   }
 
+  /* ============================================================
+   * 六、背景层：升起的墨色山峦与漂浮的柔光
+   * ============================================================ */
   class Mountain {
     constructor() { this.reset(); }
 
@@ -613,6 +595,9 @@
     }
   }
 
+  /* ============================================================
+   * 七、场景实体与数量（按屏幕尺寸自适应墨粒数量）
+   * ============================================================ */
   function getScreenPlan() {
     const width = window.innerWidth;
     const height = window.innerHeight;
@@ -634,15 +619,17 @@
   let trails      = [];
   let splashes     = [];
 
+  /* ============================================================
+   * 八、鼠标 / 触摸交互：拖尾与点击墨渍
+   * ============================================================ */
   let lastX = 0, lastY = 0;
   let trailPower = 0;
   let lastTrailTime = 0;
-  let lastPointerTime = Date.now();
-  const IDLE_DELAY = 1500;
 
-  function handlePointerMove(event) {
-    const x = event.clientX - canvasRect.left;
-    const y = event.clientY - canvasRect.top;
+  function handlePointerMove(clientX, clientY) {
+    const rect = inkCanvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
     const deltaX = x - lastX;
     const deltaY = y - lastY;
     trailPower = Math.min(Math.sqrt(deltaX * deltaX + deltaY * deltaY) * 0.1, 1.1);
@@ -655,8 +642,6 @@
     }
     lastX = x;
     lastY = y;
-    lastPointerTime = now;
-    wakeLoop();
   }
 
   function addSplash(x, y) {
@@ -664,33 +649,30 @@
     splashes.push(new Splash(x, y));
   }
 
-  inkCanvas.addEventListener('mousemove', handlePointerMove);
+  inkCanvas.addEventListener('mousemove', (event) => {
+    handlePointerMove(event.clientX, event.clientY);
+  });
   inkCanvas.addEventListener('touchmove', (event) => {
     event.preventDefault();
     const touch = event.touches[0];
-    if (touch) handlePointerMove(touch);
+    if (touch) handlePointerMove(touch.clientX, touch.clientY);
   }, { passive: false });
 
-  function handlePointerDown(event) {
-    const target = event.target;
-    if (target instanceof Element && target.closest('.api-link, a, button, input, textarea')) {
-      return;
-    }
-
-    event.preventDefault();
-    addSplash(event.clientX - canvasRect.left, event.clientY - canvasRect.top);
-    lastPointerTime = Date.now();
-    wakeLoop();
-  }
-
-  inkCanvas.addEventListener('mousedown', handlePointerDown);
+  inkCanvas.addEventListener('mousedown', (event) => {
+    const rect = inkCanvas.getBoundingClientRect();
+    addSplash(event.clientX - rect.left, event.clientY - rect.top);
+  });
   inkCanvas.addEventListener('touchstart', (event) => {
     event.preventDefault();
     const touch = event.touches[0];
     if (!touch) return;
-    handlePointerDown(touch);
+    const rect = inkCanvas.getBoundingClientRect();
+    addSplash(touch.clientX - rect.left, touch.clientY - rect.top);
   }, { passive: false });
 
+  /* ============================================================
+   * 九、邮箱直复制（不显示成功提示）
+   * ============================================================ */
   const contactLink = document.getElementById('contactLink');
   const EMAIL = 'yizhiluoshang@gmail.com';
 
@@ -701,6 +683,7 @@
   function copyEmail() {
     if (!isValidEmail(EMAIL)) return;
 
+    // 旧浏览器降级方案
     const legacyCopy = () => {
       const input = document.createElement('input');
       input.value = EMAIL;
@@ -739,37 +722,25 @@
     contactLink.blur();
   });
 
+  /* ============================================================
+   * 十、动画主循环（页面隐藏或空闲时暂停，节省资源）
+   * ============================================================ */
   let rafId = null;
 
-  function drawStaticFrame() {
-    bgCtx.clearRect(0, 0, viewWidth, viewHeight);
-    glows.forEach((glow) => glow.draw(bgCtx));
-    mountains.forEach((mountain) => mountain.draw(bgCtx));
-
-    inkCtx.fillStyle = 'rgba(248,249,250,0.032)';
-    inkCtx.fillRect(0, 0, viewWidth, viewHeight);
-    floatingInks.forEach((ink) => ink.draw(inkCtx));
-  }
-
   function render(time) {
-    rafId = null;
-
-    if (reducedMotion) {
-      drawStaticFrame();
-      return;
-    }
-
     try {
+      // 原始文件始终持续渲染；reduced-motion 下不更新粒子，只保留静态绘制。
       bgCtx.clearRect(0, 0, viewWidth, viewHeight);
-      glows.forEach((glow) => glow.update());
+      if (!reducedMotion) glows.forEach((glow) => glow.update(time));
       glows.forEach((glow) => glow.draw(bgCtx));
-      mountains.forEach((mountain) => mountain.update());
+      if (!reducedMotion) mountains.forEach((mountain) => mountain.update());
       mountains.forEach((mountain) => mountain.draw(bgCtx));
 
+      // 前景墨层：半透明底色拖尾渐隐
       inkCtx.fillStyle = 'rgba(248,249,250,0.032)';
       inkCtx.fillRect(0, 0, viewWidth, viewHeight);
 
-      floatingInks.forEach((ink) => ink.update(time));
+      if (!reducedMotion) floatingInks.forEach((ink) => ink.update(time));
       floatingInks.forEach((ink) => ink.draw(inkCtx));
 
       trails = trails.filter((trail) => {
@@ -783,19 +754,10 @@
         if (alive) splash.draw(inkCtx);
         return alive;
       });
-
-      const idle = Date.now() - lastPointerTime > IDLE_DELAY
-        && trails.length === 0
-        && splashes.length === 0;
-      if (!idle) rafId = requestAnimationFrame(render);
     } catch (error) {
-      rafId = requestAnimationFrame(render);
+      // 渲染异常不中断循环
     }
-  }
-
-  function wakeLoop() {
-    lastPointerTime = Date.now();
-    if (!rafId) rafId = requestAnimationFrame(render);
+    rafId = requestAnimationFrame(render);
   }
 
   function stopLoop() {
@@ -805,14 +767,36 @@
     }
   }
 
+  function refreshCounterText() {
+    const valueElement = document.getElementById('vercount_value_site_pv');
+    if (!valueElement) return;
+    const text = valueElement.textContent.trim() || '0';
+    valueElement.setAttribute('data-text', text);
+    valueElement.style.animation = 'none';
+    void valueElement.offsetWidth;
+    valueElement.style.animation = '';
+  }
+
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopLoop();
-    else if (!reducedMotion) wakeLoop();
+    else rafId = requestAnimationFrame(render);
   });
 
-  if (reducedMotion) {
-    drawStaticFrame();
-  } else {
-    wakeLoop();
-  }
+  window.addEventListener('load', () => {
+    document.querySelectorAll('.ink-text').forEach((element) => {
+      element.style.animationDelay = `${Math.random() * 0.5}s`;
+    });
+
+    if (counterValue) {
+      new MutationObserver(refreshCounterText).observe(counterValue, {
+        characterData: true,
+        childList: true,
+        subtree: true,
+      });
+      window.setTimeout(refreshCounterText, 800);
+      window.setTimeout(refreshCounterText, 2000);
+    }
+  }, { once: true });
+
+  rafId = requestAnimationFrame(render);
 })();
