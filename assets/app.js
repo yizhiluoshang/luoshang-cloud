@@ -423,7 +423,7 @@
           dotGradientCache.set(gradientKey, gradient);
         }
 
-        ctx.translate(particle.x, particle.y);
+        ctx.setTransform(1, 0, 0, 1, particle.x, particle.y);
         ctx.rotate(particle.rotation);
         ctx.globalAlpha = alpha;
         ctx.fillStyle = dotGradientCache.get(gradientKey);
