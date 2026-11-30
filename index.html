@@ -210,7 +210,7 @@
       .api-link::before { transform: scale(1) !important; }
     }
 
-    /* ---------- 文本选择限制（弹窗内放开） ---------- */
+    /* ---------- 文本选择限制 ---------- */
     body, h1, p, .ink-text, .record-text, .content {
       -webkit-user-select: none;
       -moz-user-select: none;
@@ -219,7 +219,7 @@
       -webkit-touch-callout: none;
     }
 
-    .api-link, input, a, .toast, .email-modal {
+    .api-link, input, a, .toast {
       -webkit-user-select: auto;
       pointer-events: auto;
     }
@@ -275,60 +275,6 @@
       line-height: 1.8;
     }
 
-    /* ---------- 邮箱弹窗 ---------- */
-    .email-modal {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, .6);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 10000;
-    }
-
-    .email-modal.show { display: flex; }
-
-    .modal-content {
-      background: #fff;
-      padding: 32px 40px;
-      border-radius: 16px;
-      text-align: center;
-      max-width: 320px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, .2);
-    }
-
-    .modal-content h3 {
-      margin: 0 0 16px;
-      font-size: 1.4rem;
-    }
-
-    .modal-content .email {
-      font-size: 1.1rem;
-      color: #333;
-      margin: 16px 0;
-      padding: 12px;
-      background: #f8f9fa;
-      border-radius: 8px;
-      word-break: break-all;
-    }
-
-    .modal-content button {
-      margin-top: 12px;
-      padding: 10px 24px;
-      border: 2px solid #000;
-      background: transparent;
-      color: #000;
-      border-radius: 25px;
-      cursor: pointer;
-      font-size: 1rem;
-      transition: all .2s;
-    }
-
-    .modal-content button:hover {
-      background: #000;
-      color: #fff;
-    }
-
     #visit-counter {
       display: inline-block;
       margin: 4px 0;
@@ -346,7 +292,7 @@
   <div class="content">
     <h1 class="ink-text" data-text="落殇云">落殇云</h1>
     <p class="ink-text" data-text="迷茫的我看向了天空，遇见了人生中的引路灯。">迷茫的我看向了天空，遇见了人生中的引路灯。</p>
-    <a class="api-link" href="javascript:void(0)" id="contactLink" role="button" aria-haspopup="dialog" aria-controls="emailModal">
+    <a class="api-link" href="javascript:void(0)" id="contactLink" role="button">
       <span class="ink-text" data-text="联系邮箱">联系邮箱</span>
     </a>
   </div>
@@ -358,20 +304,6 @@
       <span class="ink-text" data-text="总访问量：">总访问量：</span>
       <span id="vercount_value_site_pv" class="ink-text" data-text="0">0</span>
       <span class="ink-text" data-text=" 次"> 次</span>
-    </div>
-  </div>
-
-  <div id="emailModal" class="email-modal" role="dialog" aria-modal="true" aria-labelledby="emailModalTitle" aria-hidden="true">
-    <div class="modal-content">
-      <h3 id="emailModalTitle">联系方式</h3>
-      <div class="email" id="emailText" style="cursor:pointer;user-select:all" title="点击复制邮箱" role="button" tabindex="0">yizhiluoshang@gmail.com</div>
-      <button id="copyBtn" type="button">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;vertical-align:middle" aria-hidden="true">
-          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-        </svg>
-        <span>复制</span>
-      </button>
     </div>
   </div>
 
@@ -1049,44 +981,12 @@
     }, { passive: false });
 
     /* ============================================================
-     * 九、邮箱弹窗、复制与提示气泡
+     * 九、邮箱直复制与提示气泡
      * ============================================================ */
     const contactLink = document.getElementById('contactLink');
-    const emailModal  = document.getElementById('emailModal');
-    const emailText   = document.getElementById('emailText');
-    const copyBtn     = document.getElementById('copyBtn');
     const toast       = document.getElementById('toast');
 
     const EMAIL = 'yizhiluoshang@gmail.com';
-    let previousFocus = null;
-
-    function openModal() {
-      previousFocus = document.activeElement;
-      emailModal.setAttribute('aria-hidden', 'false');
-      emailModal.classList.add('show');
-      copyBtn?.focus();
-    }
-
-    function closeModal() {
-      emailModal.classList.remove('show');
-      emailModal.setAttribute('aria-hidden', 'true');
-      previousFocus?.focus();
-    }
-
-    contactLink?.addEventListener('click', (event) => {
-      event.preventDefault();
-
-      // 按钮上的墨滴扩散动画
-      const drop = document.createElement('div');
-      drop.className = 'ink-splash';
-      const rect = event.target.getBoundingClientRect();
-      drop.style.left = `${event.clientX - rect.left}px`;
-      drop.style.top = `${event.clientY - rect.top}px`;
-      event.target.appendChild(drop);
-      drop.addEventListener('animationend', () => drop.remove());
-
-      setTimeout(openModal, 280);
-    });
 
     function isValidEmail(value) {
       return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
@@ -1099,49 +999,10 @@
     }
 
     function copyEmail() {
-      if (!isValidEmail(EMAIL)) { showToast('邮箱格式不正确'); return; }
-
-      const originalButtonHtml = copyBtn ? copyBtn.innerHTML : '';
-
-      const onSuccess = () => {
-        if (navigator.vibrate) navigator.vibrate(45);
-
-        // 邮箱地址高亮反馈
-        if (emailText) {
-          emailText.style.transition = 'all 0.2s ease';
-          emailText.style.background = 'rgba(0,0,0,0.1)';
-          emailText.style.transform = 'scale(1.015)';
-          setTimeout(() => {
-            emailText.style.background = '';
-            emailText.style.transform = '';
-          }, 900);
-        }
-
-        // 按钮切换为已复制状态
-        if (copyBtn) {
-          copyBtn.style.transition = 'all 0.25s cubic-bezier(0.4,0,0.2,1)';
-          copyBtn.style.background = '#111';
-          copyBtn.style.color = '#fff';
-          copyBtn.style.borderColor = '#111';
-          copyBtn.style.transform = 'scale(0.985)';
-          copyBtn.innerHTML =
-            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:8px;vertical-align:middle" aria-hidden="true">' +
-              '<polyline points="20 6 9 17 4 12"></polyline>' +
-            '</svg><span>已复制到剪贴板</span>';
-          copyBtn.disabled = true;
-          setTimeout(() => { if (copyBtn) copyBtn.style.opacity = '0.88'; }, 650);
-        }
-
-        setTimeout(() => {
-          closeModal();
-          if (copyBtn) {
-            copyBtn.innerHTML = originalButtonHtml;
-            copyBtn.style.background = copyBtn.style.color = copyBtn.style.borderColor =
-              copyBtn.style.transform = copyBtn.style.opacity = '';
-            copyBtn.disabled = false;
-          }
-        }, 1400);
-      };
+      if (!isValidEmail(EMAIL)) {
+        showToast('邮箱格式不正确');
+        return;
+      }
 
       // 旧浏览器降级方案
       const legacyCopy = () => {
@@ -1154,42 +1015,22 @@
         input.select();
         const copied = document.execCommand('copy');
         document.body.removeChild(input);
-        if (copied) onSuccess();
-        else showToast('自动复制失败，请长按邮箱地址手动复制');
+        if (copied) showToast('邮箱已复制到剪贴板');
+        else showToast('复制失败，请手动复制邮箱地址');
       };
 
       if (navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(EMAIL).then(onSuccess).catch(legacyCopy);
+        navigator.clipboard.writeText(EMAIL)
+          .then(() => showToast('邮箱已复制到剪贴板'))
+          .catch(legacyCopy);
       } else {
         legacyCopy();
       }
     }
 
-    emailText?.addEventListener('click', copyEmail);
-    emailText?.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        copyEmail();
-      }
-    });
-    copyBtn?.addEventListener('click', copyEmail);
-
-    // 点击遮罩关闭弹窗
-    emailModal.addEventListener('click', (event) => {
-      if (event.target.id === 'emailModal') closeModal();
-    });
-
-    // 弹窗内键盘操作：Esc 关闭，Enter 复制
-    document.addEventListener('keydown', (event) => {
-      if (!emailModal.classList.contains('show')) return;
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        closeModal();
-      }
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        copyEmail();
-      }
+    contactLink?.addEventListener('click', (event) => {
+      event.preventDefault();
+      copyEmail();
     });
 
     /* ============================================================
