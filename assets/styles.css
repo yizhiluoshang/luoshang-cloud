@@ -9,38 +9,32 @@ body {
   align-items:center;
   background:#f8f9fa;
   position:relative;
-  overflow:hidden;
+  overflow:hidden
 }
-
 h1 {
-  font-size:3.5rem;
+  font-size:3.5rem
 }
-
 p {
-  font-size:1.35rem;
+  font-size:1.35rem
 }
-
 #ink-canvas,#bg-canvas {
   position:fixed;
   top:0;
   left:0;
   width:100%;
-  height:100%;
+  height:100%
 }
-
 #ink-canvas {
   z-index:1;
   opacity:.15;
   filter:blur(1px);
-  pointer-events:auto;
+  pointer-events:auto
 }
-
 #bg-canvas {
   z-index:0;
   opacity:.3;
-  pointer-events:none;
+  pointer-events:none
 }
-
 .content {
   text-align:center;
   padding:0 20px;
@@ -50,9 +44,8 @@ p {
   display:flex;
   flex-direction:column;
   align-items:center;
-  gap:30px;
+  gap:30px
 }
-
 .footer-record {
   position:fixed;
   bottom:24px;
@@ -61,80 +54,72 @@ p {
   text-align:center;
   z-index:3;
   pointer-events:auto;
-  line-height:1.8;
+  line-height:1.8
 }
-
 .record-text,.ink-text {
   letter-spacing:1px;
-  text-decoration:none;
+  text-decoration:none
 }
-
 .ink-text {
   position:relative;
   display:inline-block;
   color:transparent;
   -webkit-text-stroke:.5px rgba(0,0,0,.3);
   text-shadow:2px 2px 8px rgba(0,0,0,.1);
-  margin:0;
+  margin:0
 }
-
 .ink-text::before,.ink-text::after {
   content:attr(data-text);
   position:absolute;
   left:0;
   top:0;
   width:100%;
-  height:100%;
+  height:100%
 }
-
 .ink-text::before {
   color:#000;
   animation:ink-fill 2s ease-out forwards;
-  transition:color .3s ease;
+  transition:color .3s ease
 }
-
 .ink-text::after {
   animation:ink-spread 2s ease-out forwards;
   filter:blur(3px);
-  opacity:.3;
+  opacity:.3
 }
-
 @keyframes ink-fill {
-  0%{clip-path:inset(0 100% 0 0);
-  color:#000;
+  0% {
+    clip-path:inset(0 100% 0 0);
+    color:#000
+  }
+  50% {
+    clip-path:inset(0 0 0 0);
+    color:#fff;
+    filter:blur(0)
+  }
+  100% {
+    clip-path:inset(0 0 0 0);
+    color:#000;
+    filter:blur(0)
+  }
 }
-
-50% {
-  clip-path:inset(0 0 0 0);
-  color:#fff;
-  filter:blur(0);
-}
-
-100% {
-  clip-path:inset(0 0 0 0);
-  color:#000;
-  filter:blur(0);
-}
-
 @keyframes ink-spread {
-  0%{clip-path:inset(0 100% 0 0);
-  transform:scale(1);
-  opacity:0;
+  0% {
+    clip-path:inset(0 100% 0 0);
+    transform:scale(1);
+    opacity:0
+  }
+  50% {
+    clip-path:inset(0 0 0 0);
+    transform:scale(1.05);
+    opacity:.3
+  }
+  100% {
+    clip-path:inset(0 0 0 0);
+    transform:scale(1.02);
+    opacity:.1;
+    color:#000
+  }
 }
-
-50% {
-  clip-path:inset(0 0 0 0);
-  transform:scale(1.05);
-  opacity:.3;
-}
-
-100% {
-  clip-path:inset(0 0 0 0);
-  transform:scale(1.02);
-  opacity:.1;
-  color:#000;
-}
-
 .api-link {
   pointer-events:auto;
   position:relative;
@@ -148,9 +133,8 @@ p {
   overflow:hidden;
   transition:all .3s ease;
   color:#000;
-  animation:button-ink 2.2s ease-out forwards;
+  animation:button-ink 2.2s ease-out forwards
 }
-
 .api-link::before {
   content:'';
   position:absolute;
@@ -162,91 +146,82 @@ p {
   transition:all .5s ease;
   transform:translate(-50%,-50%) rotate(45deg) scale(0);
   z-index:0;
-  opacity:.08;
+  opacity:.08
 }
-
 .api-link:hover::before {
   transform:translate(-50%,-50%) rotate(45deg) scale(1);
-  opacity:1;
+  opacity:1
 }
-
 .api-link span {
   position:relative;
   z-index:1;
-  transition:color .3s ease;
+  transition:color .3s ease
 }
-
 .api-link:hover span {
-  color:#fff;
+  color:#fff
 }
-
 @keyframes button-ink {
-  0%{border-color:rgba(0,0,0,.3);
-  transform:scale(.95);
-  opacity:0;
+  0% {
+    border-color:rgba(0,0,0,.3);
+    transform:scale(.95);
+    opacity:0
+  }
+  60% {
+    border-color:rgba(0,0,0,.8)
+  }
+  100% {
+    border-color:#000;
+    transform:scale(1);
+    opacity:1
+  }
 }
-
-60% {
-  border-color:rgba(0,0,0,.8);
-}
-
-100% {
-  border-color:#000;
-  transform:scale(1);
-  opacity:1;
-}
-
 .ink-splash {
   position:absolute;
   pointer-events:none;
   background:rgba(0,0,0,.1);
   border-radius:50%;
   transform:scale(0);
-  animation:splash .6s ease-out forwards;
+  animation:splash .6s ease-out forwards
 }
-
 @keyframes splash {
-  to{transform:scale(2);
-  opacity:0;
+  to {
+    transform:scale(2);
+    opacity:0
+  }
 }
-
 @media (max-width:768px) {
-  h1{font-size:2.6rem;
+  h1 {
+    font-size:2.6rem
+  }
+  p {
+    font-size:1.15rem
+  }
+  .record-text {
+    font-size:.75rem
+  }
+  .footer-record {
+    bottom:16px
+  }
 }
-
-p {
-  font-size:1.15rem;
-}
-
-.record-text {
-  font-size:.75rem;
-}
-
-.footer-record {
-  bottom:16px;
-}
-
 @media (prefers-reduced-motion:reduce) {
-  .ink-text::before,.ink-text::after,.api-link{animation:none!important;
+  .ink-text::before,.ink-text::after,.api-link {
+    animation:none!important
+  }
+  .api-link::before {
+    transform:scale(1)!important
+  }
 }
-
-.api-link::before {
-  transform:scale(1)!important;
-}
-
 body,h1,p,.ink-text,.record-text,.content {
   -webkit-user-select:none;
   -moz-user-select:none;
   -ms-user-select:none;
   user-select:none;
-  -webkit-touch-callout:none;
+  -webkit-touch-callout:none
 }
-
 .api-link,input,a,.toast,.email-modal {
   -webkit-user-select:auto;
-  pointer-events:auto;
+  pointer-events:auto
 }
-
 .toast {
   position:fixed;
   bottom:80px;
@@ -263,14 +238,12 @@ body,h1,p,.ink-text,.record-text,.content {
   pointer-events:none;
   display:flex;
   align-items:center;
-  gap:12px;
+  gap:12px
 }
-
 .toast.show {
   opacity:1;
-  transform:translateX(-50%) translateY(-10px);
+  transform:translateX(-50%) translateY(-10px)
 }
-
 .email-modal {
   position:fixed;
   inset:0;
@@ -278,27 +251,23 @@ body,h1,p,.ink-text,.record-text,.content {
   display:none;
   align-items:center;
   justify-content:center;
-  z-index:10000;
+  z-index:10000
 }
-
 .email-modal.show {
-  display:flex;
+  display:flex
 }
-
 .modal-content {
   background:#fff;
   padding:32px 40px;
   border-radius:16px;
   text-align:center;
   max-width:320px;
-  box-shadow:0 10px 30px rgba(0,0,0,.2);
+  box-shadow:0 10px 30px rgba(0,0,0,.2)
 }
-
 .modal-content h3 {
   margin:0 0 16px;
-  font-size:1.4rem;
+  font-size:1.4rem
 }
-
 .modal-content .email {
   font-size:1.1rem;
   color:#333;
@@ -306,9 +275,8 @@ body,h1,p,.ink-text,.record-text,.content {
   padding:12px;
   background:#f8f9fa;
   border-radius:8px;
-  word-break:break-all;
+  word-break:break-all
 }
-
 .modal-content button {
   margin-top:12px;
   padding:10px 24px;
@@ -318,18 +286,16 @@ body,h1,p,.ink-text,.record-text,.content {
   border-radius:25px;
   cursor:pointer;
   font-size:1rem;
-  transition:all .2s;
+  transition:all .2s
 }
-
 .modal-content button:hover {
   background:#000;
-  color:#fff;
+  color:#fff
 }
-
 #visit-counter {
   display:inline-block;
   margin:4px 0;
   font-size:.9rem;
   letter-spacing:1px;
-  color:#000;
+  color:#000
 }
