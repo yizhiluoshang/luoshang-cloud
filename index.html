@@ -162,18 +162,20 @@
       opacity: .08;
     }
 
-    .api-link:hover::before {
-      transform: translate(-50%, -50%) rotate(45deg) scale(1);
-      opacity: 1;
-    }
-
     .api-link span {
       position: relative;
       z-index: 1;
       transition: color .3s ease;
     }
 
-    .api-link:hover span { color: #fff; }
+    @media (hover: hover) and (pointer: fine) {
+      .api-link:hover::before {
+        transform: translate(-50%, -50%) rotate(45deg) scale(1);
+        opacity: 1;
+      }
+
+      .api-link:hover span { color: #fff; }
+    }
 
     @keyframes button-ink {
       0%   { border-color: rgba(0, 0, 0, .3); transform: scale(.95); opacity: 0; }
@@ -230,8 +232,10 @@
       bottom: 80px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(0, 0, 0, .85);
-      color: #fff;
+      background: #fff;
+      color: #111;
+      border: 1px solid rgba(0, 0, 0, .12);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
       padding: 14px 28px;
       border-radius: 30px;
       font-size: 1rem;
@@ -1031,6 +1035,11 @@
     contactLink?.addEventListener('click', (event) => {
       event.preventDefault();
       copyEmail();
+      contactLink.blur();
+    });
+
+    contactLink?.addEventListener('pointerleave', () => {
+      contactLink.blur();
     });
 
     /* ============================================================
