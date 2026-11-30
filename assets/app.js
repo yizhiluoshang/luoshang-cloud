@@ -135,17 +135,15 @@
   let viewHeight = window.innerHeight;
 
   function resizeCanvases() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // 原始文件直接使用 CSS 像素尺寸，不做 DPR 缩放；避免高分屏下粒子被放大或位置偏移。
     viewWidth = window.innerWidth;
     viewHeight = window.innerHeight;
 
     [inkCanvas, bgCanvas].forEach((canvas) => {
-      canvas.width = Math.round(viewWidth * dpr);
-      canvas.height = Math.round(viewHeight * dpr);
+      canvas.width = viewWidth;
+      canvas.height = viewHeight;
     });
 
-    inkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     canvasRect = inkCanvas.getBoundingClientRect();
   }
 
@@ -459,20 +457,17 @@
     }
 
     createSplash() {
-      const density = window.innerWidth < 768 ? 0.65 : 1;
-
-      const rippleCount = Math.max(5, Math.round(9 * density));
-      for (let i = 0; i < rippleCount; i++) {
+      // 原始文件固定：9 个涟漪、38 个飞溅墨粒、6 个上飘墨粒，不按屏幕缩放。
+      for (let i = 0; i < 9; i++) {
         this.ripples.push(new Ripple(
           this.x + (Math.random() - 0.5) * 12,
           this.y + (Math.random() - 0.5) * 12,
-          0.85 + Math.random() * 0.45,
+          0.85 + Math.random() * 0.45, 
           i * 2.8,
         ));
       }
 
-      const splashCount = Math.round(38 * density);
-      for (let i = 0; i < splashCount; i++) {
+      for (let i = 0; i < 38; i++) {
         const angle = Math.random() * Math.PI * 2;
         const speed = 3.2 + Math.random() * 5.2;
         this.particles.push(new SplashParticle(
@@ -484,8 +479,7 @@
         ));
       }
 
-      const liftCount = Math.max(3, Math.round(6 * density));
-      for (let i = 0; i < liftCount; i++) {
+      for (let i = 0; i < 6; i++) {
         this.particles.push(new SplashParticle(
           this.x + (Math.random() - 0.5) * 30,
           this.y + (Math.random() - 0.5) * 20,
@@ -623,15 +617,14 @@
     const width = window.innerWidth;
     const height = window.innerHeight;
     const area = width * height;
-    const smallScreen = width < 768 || area < 700000;
 
-    return {
-      inks: smallScreen
-        ? (width < 480 || area < 400000 ? 16 : 24)
-        : width < 1200 ? 48 : 65,
-      mountains: smallScreen ? 3 : 5,
-      glows: smallScreen ? 4 : 7,
-    };
+    // 与原始文件一致：小屏 20 / 32，中屏 48，大屏 65；山峦 5、柔光 7。
+    let inks = 65;
+    if (width < 480 || area < 400000) inks = 20;
+    else if (width < 768 || area < 700000) inks = 32;
+    else if (width < 1200) inks = 48;
+
+    return { inks, mountains: 5, glows: 7 };
   }
 
   const screenPlan = getScreenPlan();
@@ -671,7 +664,12 @@
     splashes.push(new Splash(x, y));
   }
 
-  inkCanvas.addEventListener('pointermove', handlePointerMove);
+  inkCanvas.addEventListener('mousemove', handlePointerMove);
+  inkCanvas.addEventListener('touchmove', (event) => {
+    event.preventDefault();
+    const touch = event.touches[0];
+    if (touch) handlePointerMove(touch);
+  }, { passive: false });
 
   function handlePointerDown(event) {
     const target = event.target;
@@ -685,7 +683,13 @@
     wakeLoop();
   }
 
-  document.addEventListener('pointerdown', handlePointerDown, { passive: false });
+  inkCanvas.addEventListener('mousedown', handlePointerDown);
+  inkCanvas.addEventListener('touchstart', (event) => {
+    event.preventDefault();
+    const touch = event.touches[0];
+    if (!touch) return;
+    handlePointerDown(touch);
+  }, { passive: false });
 
   const contactLink = document.getElementById('contactLink');
   const EMAIL = 'yizhiluoshang@gmail.com';
