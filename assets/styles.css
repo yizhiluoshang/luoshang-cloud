@@ -72,7 +72,7 @@ p  { font-size: 1.35rem; }
 .ink-text {
   position: relative;
   display: inline-block;
-  color: transparent;
+  color: #000;
   -webkit-text-stroke: .5px rgba(0, 0, 0, .3);
   text-shadow: 2px 2px 8px rgba(0, 0, 0, .1);
   margin: 0;
@@ -92,6 +92,7 @@ p  { font-size: 1.35rem; }
   color: #000;
   animation: ink-fill 2s ease-out forwards;
   transition: color .3s ease;
+  opacity: 1;
 }
 
 .content h1.ink-text { animation-delay: 0s; }
