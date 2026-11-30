@@ -6,11 +6,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="迷茫的我看向了天空，遇见了人生中的引路灯。">
   <meta name="theme-color" content="#f8f9fa">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline' https://events.vercount.one;style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'none';connect-src 'self' https://events.vercount.one;base-uri 'self';form-action 'self';object-src 'none';frame-ancestors 'none';upgrade-insecure-requests;">
+  <link rel="canonical" href="https://yizhiluoshang.github.io/luoshang-cloud/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="落殇云">
   <meta property="og:description" content="迷茫的我看向了天空，遇见了人生中的引路灯。">
+  <meta property="og:url" content="https://yizhiluoshang.github.io/luoshang-cloud/">
   <meta property="og:locale" content="zh_CN">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="favicon.svg">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline' https://events.vercount.one;style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data:;connect-src 'self' https://events.vercount.one;base-uri 'self';form-action 'self';object-src 'none';upgrade-insecure-requests;">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -203,6 +207,7 @@
       p  { font-size: 1.15rem; }
       .record-text { font-size: .75rem; }
       .footer-record { bottom: 16px; }
+      #ink-canvas { filter: none; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -286,6 +291,10 @@
       letter-spacing: 1px;
       color: #000;
     }
+
+    #visit-counter span {
+      color: #000;
+    }
   </style>
 </head>
 
@@ -296,7 +305,7 @@
   <div class="content">
     <h1 class="ink-text" data-text="落殇云">落殇云</h1>
     <p class="ink-text" data-text="迷茫的我看向了天空，遇见了人生中的引路灯。">迷茫的我看向了天空，遇见了人生中的引路灯。</p>
-    <a class="api-link" href="javascript:void(0)" id="contactLink" role="button">
+    <a class="api-link" href="javascript:void(0)" id="contactLink" role="button" tabindex="0">
       <span class="ink-text" data-text="联系邮箱">联系邮箱</span>
     </a>
   </div>
@@ -305,9 +314,9 @@
     <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" class="ink-text record-text" data-text="湘ICP备2026024311号">湘ICP备2026024311号</a>
     <br>
     <div id="visit-counter" class="record-text">
-      <span class="ink-text" data-text="总访问量：">总访问量：</span>
-      <span id="vercount_value_site_pv" class="ink-text" data-text="0">0</span>
-      <span class="ink-text" data-text=" 次"> 次</span>
+      <span>总访问量：</span>
+      <span id="vercount_value_site_pv">0</span>
+      <span> 次</span>
     </div>
   </div>
 
@@ -320,11 +329,49 @@
     </div>
   </div>
 
-  <script defer src="https://events.vercount.one/js"></script>
+  <script defer src="https://events.vercount.one/js" onload="window.__vercountScriptLoaded?.()" onerror="window.__markCounterUnavailable?.()"></script>
 
   <script>
   (() => {
     'use strict';
+
+    /* ============================================================
+     * 零、访问量兜底：统计脚本被拦截或加载失败时显示占位符
+     * ============================================================ */
+    const counterValue = document.getElementById('vercount_value_site_pv');
+    let counterAvailable = false;
+    let vercountScriptLoaded = false;
+    let vercountScriptFailed = false;
+
+    function markCounterUnavailable() {
+      if (counterAvailable || !counterValue) return;
+      counterValue.textContent = '—';
+    }
+
+    if (counterValue) {
+      const watchCounter = () => {
+        const value = counterValue.textContent.trim();
+        if (value && value !== '0') counterAvailable = true;
+      };
+
+      new MutationObserver(watchCounter).observe(counterValue, {
+        characterData: true,
+        childList: true,
+        subtree: true,
+      });
+      watchCounter();
+
+      window.__markCounterUnavailable = () => {
+        vercountScriptFailed = true;
+        markCounterUnavailable();
+      };
+      window.__vercountScriptLoaded = () => {
+        vercountScriptLoaded = true;
+      };
+      window.setTimeout(() => {
+        if (!vercountScriptLoaded || vercountScriptFailed) markCounterUnavailable();
+      }, 6000);
+    }
 
     /* ============================================================
      * 一、页面防御：iframe 拦截、手势/快捷键屏蔽、调试工具探测
@@ -564,7 +611,6 @@
         ctx.stroke();
 
         // 轨迹沿途墨点
-        ctx.shadowBlur = 3;
         this.trail.forEach((point, index) => {
           const ratio = 1 - index / this.trail.length;
           const dotSize = this.size * 0.55 * ratio;
@@ -574,7 +620,6 @@
           ctx.arc(point.x, point.y, dotSize, 0, Math.PI * 2);
           ctx.fill();
         });
-        ctx.shadowBlur = 0;
       }
     }
 
@@ -753,8 +798,11 @@
       }
 
       createSplash() {
+        const density = window.innerWidth < 768 ? 0.65 : 1;
+
         // 扩散涟漪（错开延迟）
-        for (let i = 0; i < 9; i++) {
+        const rippleCount = Math.max(5, Math.round(9 * density));
+        for (let i = 0; i < rippleCount; i++) {
           this.ripples.push(new Ripple(
             this.x + (Math.random() - 0.5) * 12,
             this.y + (Math.random() - 0.5) * 12,
@@ -764,7 +812,8 @@
         }
 
         // 四周飞溅墨粒
-        for (let i = 0; i < 38; i++) {
+        const splashCount = Math.round(38 * density);
+        for (let i = 0; i < splashCount; i++) {
           const angle = Math.random() * Math.PI * 2;
           const speed = 3.2 + Math.random() * 5.2;
           this.particles.push(new SplashParticle(
@@ -777,7 +826,8 @@
         }
 
         // 向上飘起的细墨粒
-        for (let i = 0; i < 6; i++) {
+        const liftCount = Math.max(3, Math.round(6 * density));
+        for (let i = 0; i < liftCount; i++) {
           this.particles.push(new SplashParticle(
             this.x + (Math.random() - 0.5) * 30,
             this.y + (Math.random() - 0.5) * 20,
@@ -917,19 +967,25 @@
     /* ============================================================
      * 七、场景实体与数量（按屏幕尺寸自适应墨粒数量）
      * ============================================================ */
-    function particleCount() {
+    function getScreenPlan() {
       const width = window.innerWidth;
       const height = window.innerHeight;
       const area = width * height;
-      if (width < 480 || area < 400000) return 20;
-      if (width < 768 || area < 700000) return 32;
-      if (width < 1200) return 48;
-      return 65;
+      const smallScreen = width < 768 || area < 700000;
+
+      return {
+        inks: smallScreen
+          ? (width < 480 || area < 400000 ? 16 : 24)
+          : width < 1200 ? 48 : 65,
+        mountains: smallScreen ? 3 : 5,
+        glows: smallScreen ? 4 : 7,
+      };
     }
 
-    const floatingInks = Array.from({ length: particleCount() }, () => new FloatingInk());
-    const mountains    = Array.from({ length: 5 }, () => new Mountain());
-    const glows        = Array.from({ length: 7 }, () => new Glow());
+    const screenPlan = getScreenPlan();
+    const floatingInks = Array.from({ length: screenPlan.inks }, () => new FloatingInk());
+    const mountains    = Array.from({ length: screenPlan.mountains }, () => new Mountain());
+    const glows        = Array.from({ length: screenPlan.glows }, () => new Glow());
     let trails      = [];
     let splashes     = [];
 
@@ -1038,6 +1094,15 @@
       contactLink.blur();
     });
 
+    contactLink?.addEventListener('keydown', (event) => {
+      if (event.repeat) return;
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        copyEmail();
+        contactLink.blur();
+      }
+    });
+
     contactLink?.addEventListener('pointerleave', () => {
       contactLink.blur();
     });
@@ -1097,32 +1162,7 @@
     });
 
     /* ============================================================
-     * 十一、访问量计数：数值更新后重置墨迹文字动画
-     * ============================================================ */
-    function refreshCounter() {
-      const counter = document.getElementById('vercount_value_site_pv');
-      if (!counter) return;
-      const value = counter.textContent.trim() || '0';
-      counter.setAttribute('data-text', value);
-      counter.style.animation = 'none';
-      void counter.offsetWidth; // 强制回流以重启动画
-      counter.style.animation = '';
-    }
-
-    function observeCounter() {
-      const counter = document.getElementById('vercount_value_site_pv');
-      if (!counter) return;
-      new MutationObserver(refreshCounter).observe(counter, {
-        characterData: true,
-        childList: true,
-        subtree: true,
-      });
-      setTimeout(refreshCounter, 800);
-      setTimeout(refreshCounter, 2000);
-    }
-
-    /* ============================================================
-     * 十二、初始化
+     * 十一、初始化
      * ============================================================ */
     startLoop();
 
@@ -1131,7 +1171,6 @@
       document.querySelectorAll('.ink-text').forEach((element) => {
         element.style.animationDelay = `${Math.random() * 0.5}s`;
       });
-      observeCounter();
     }, { once: true });
   })();
   </script>
