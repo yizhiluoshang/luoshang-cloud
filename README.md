@@ -22,7 +22,7 @@ luoshang-cloud/
 - **点击墨渍**：点击页面扩散多层涟漪，飞溅墨粒，并散成「落殇」字样的文字墨点，随后回拢消散。
 - **背景山峦与柔光**：背景层缓缓升起的墨色山峦与漂浮柔光。
 - **联系邮箱直复制**：点击「联系邮箱」直接将 `yizhiluoshang@gmail.com` 复制到剪贴板，并弹出复制成功提示。
-- **访问量统计**：接入 [vercount](https://vercount.one) 的站点访问次数计数。
+- **访问量统计**：接入 [vercount](https://vercount.one) 的站点访问次数计数；计数仅在 HTTP/HTTPS 部署页面上报，本地 `file://` 预览不会产生访问记录。
 - **响应式适配**：移动端字号与间距自适应；系统开启 `prefers-reduced-motion` 时关闭动画。
 
 ### 页面防御
@@ -47,7 +47,7 @@ luoshang-cloud/
 | `X-Content-Type-Options: nosniff` | 禁止浏览器猜测资源类型 |
 | `Referrer-Policy` | 限制跳转时携带的来源信息 |
 | `Permissions-Policy` | 关闭摄像头、麦克风、定位等浏览器能力 |
-| `Cross-Origin-Opener-Policy / Resource-Policy / Embedder-Policy` | 跨域隔离策略 |
+| `Cross-Origin-Opener-Policy / Resource-Policy` | 跨域隔离策略；访问量脚本与 Google 字体为跨域资源，因此不启用 COEP 强制 CORP |
 | `Strict-Transport-Security` | 强制 HTTPS |
 | `Cache-Control` | HTML 不缓存；`/assets/*` 长缓存并不可变 |
 
