@@ -1,0 +1,325 @@
+/* ============================================================
+ * 落殇云 · 样式表
+ * 结构：主题变量（跟随系统明暗）→ 基础重置 → 布局骨架 → 水墨文字
+ *       → 按钮 → 弹窗/提示 → 画布层 → 响应式 → 动效降级 → 文本选择
+ * 仅保留经典水墨；亮色为纸白底墨黑字，暗色为深灰底米白字。
+ * ============================================================ */
+
+/* ---------- 主题变量：经典水墨，自动跟随系统明暗 ---------- */
+:root {
+  --radius-pill: 30px;
+  --font-calligraphy: "Ma Shan Zheng", "楷体", "KaiTi", cursive;
+
+  /* 亮色（系统浅色模式） */
+  --bg: #f8f9fa;
+  --bg-panel: #ffffff;
+  --ink: #1a1a1a;
+  --ink-soft: rgba(26, 26, 26, 0.3);
+  --ink-faint: rgba(26, 26, 26, 0.1);
+  --on-ink: #ffffff;
+  --modal-mask: rgba(0, 0, 0, 0.6);
+  --toast-bg: rgba(0, 0, 0, 0.85);
+  --canvas-tint: rgba(248, 249, 250, 0.032);
+}
+
+/* 暗色（系统深色模式，水墨反色） */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16181d;
+    --bg-panel: #22252c;
+    --ink: #e8e4d8;
+    --ink-soft: rgba(232, 228, 216, 0.32);
+    --ink-faint: rgba(232, 228, 216, 0.12);
+    --on-ink: #16181d;
+    --modal-mask: rgba(0, 0, 0, 0.65);
+    --toast-bg: rgba(232, 228, 216, 0.92);
+    --canvas-tint: rgba(22, 24, 29, 0.05);
+  }
+}
+
+/* ---------- 基础重置 ---------- */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: var(--bg);
+  position: relative;
+  overflow: hidden;
+  font-family: var(--font-calligraphy);
+  transition: background 0.4s ease, color 0.4s ease;
+}
+
+h1 { font-size: 3.5rem; margin: 0; }
+p  { font-size: 1.35rem; margin: 0; }
+
+/* ---------- 画布层 ---------- */
+#ink-canvas,
+#bg-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#ink-canvas { z-index: 1; opacity: 0.15; filter: blur(1px); pointer-events: auto; }
+#bg-canvas  { z-index: 0; opacity: 0.3;  pointer-events: none; }
+
+/* ---------- 主体布局 ---------- */
+.content {
+  text-align: center;
+  padding: 0 20px;
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 30px;
+}
+
+.footer-record {
+  position: fixed;
+  bottom: 24px;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  z-index: 3;
+  pointer-events: auto;
+  line-height: 1.8;
+}
+
+.record-text,
+.ink-text {
+  letter-spacing: 1px;
+  text-decoration: none;
+}
+
+/* ---------- 水墨填充文字 ---------- */
+.ink-text {
+  position: relative;
+  display: inline-block;
+  color: transparent;
+  -webkit-text-stroke: 0.5px var(--ink-soft);
+  text-shadow: 2px 2px 8px var(--ink-faint);
+  margin: 0;
+}
+
+.ink-text::before,
+.ink-text::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ink-text::before {
+  color: var(--ink);
+  animation: ink-fill 2s ease-out forwards;
+  transition: color 0.3s ease;
+}
+
+.ink-text::after {
+  animation: ink-spread 2s ease-out forwards;
+  filter: blur(3px);
+  opacity: 0.3;
+}
+
+@keyframes ink-fill {
+  0%   { clip-path: inset(0 100% 0 0); color: var(--ink); }
+  50%  { clip-path: inset(0 0 0 0);     color: var(--on-ink); filter: blur(0); }
+  100% { clip-path: inset(0 0 0 0);     color: var(--ink); filter: blur(0); }
+}
+
+@keyframes ink-spread {
+  0%   { clip-path: inset(0 100% 0 0); transform: scale(1);    opacity: 0; }
+  50%  { clip-path: inset(0 0 0 0);     transform: scale(1.05); opacity: 0.3; }
+  100% { clip-path: inset(0 0 0 0);     transform: scale(1.02); opacity: 0.1; color: var(--ink); }
+}
+
+/* ---------- 联系按钮 ---------- */
+.api-link {
+  pointer-events: auto;
+  position: relative;
+  display: inline-block;
+  padding: 16px 48px;
+  font-size: 1.4rem;
+  text-decoration: none;
+  background: transparent;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  transition: all 0.3s ease;
+  color: var(--ink);
+  animation: button-ink 2.2s ease-out forwards;
+}
+
+.api-link::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 300%;
+  height: 300%;
+  background: var(--ink);
+  transition: all 0.5s ease;
+  transform: translate(-50%, -50%) rotate(45deg) scale(0);
+  z-index: 0;
+  opacity: 0.08;
+}
+
+.api-link:hover::before {
+  transform: translate(-50%, -50%) rotate(45deg) scale(1);
+  opacity: 1;
+}
+
+.api-link span {
+  position: relative;
+  z-index: 1;
+  transition: color 0.3s ease;
+}
+
+.api-link:hover span { color: var(--on-ink); }
+
+@keyframes button-ink {
+  0%   { border-color: var(--ink-soft); transform: scale(0.95); opacity: 0; }
+  60%  { border-color: var(--ink-soft); }
+  100% { border-color: var(--ink);      transform: scale(1);    opacity: 1; }
+}
+
+/* 按钮点击墨点 */
+.ink-splash {
+  position: absolute;
+  pointer-events: none;
+  background: var(--ink-faint);
+  border-radius: 50%;
+  transform: scale(0);
+  animation: splash 0.6s ease-out forwards;
+}
+
+@keyframes splash {
+  to { transform: scale(2); opacity: 0; }
+}
+
+/* ---------- 访问计数 ---------- */
+#visit-counter {
+  display: inline-block;
+  margin: 4px 0;
+  font-size: 0.9rem;
+  letter-spacing: 1px;
+  color: var(--ink);
+}
+
+/* ---------- 邮箱弹窗 ---------- */
+.email-modal {
+  position: fixed;
+  inset: 0;
+  background: var(--modal-mask);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+}
+
+.email-modal.show { display: flex; }
+
+.modal-content {
+  background: var(--bg-panel);
+  padding: 32px 40px;
+  border-radius: 16px;
+  text-align: center;
+  max-width: 320px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  color: var(--ink);
+}
+
+.modal-content h3 { margin: 0 0 16px; font-size: 1.4rem; }
+
+.modal-content .email {
+  font-size: 1.1rem;
+  color: var(--ink);
+  margin: 16px 0;
+  padding: 12px;
+  background: var(--bg);
+  border-radius: 8px;
+  word-break: break-all;
+  cursor: pointer;
+  user-select: all;
+}
+
+.modal-content button {
+  margin-top: 12px;
+  padding: 10px 24px;
+  border: 2px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  border-radius: 25px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+
+.modal-content button:hover { background: var(--ink); color: var(--on-ink); }
+.modal-content button:disabled { cursor: default; }
+
+/* ---------- Toast 提示 ---------- */
+.toast {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--toast-bg);
+  color: var(--on-ink);
+  padding: 14px 28px;
+  border-radius: var(--radius-pill);
+  font-size: 1rem;
+  z-index: 9999;
+  opacity: 0;
+  transition: all 0.3s ease;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(-10px);
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 768px) {
+  h1 { font-size: 2.6rem; }
+  p  { font-size: 1.15rem; }
+  .record-text { font-size: 0.75rem; }
+  .footer-record { bottom: 16px; }
+}
+
+/* ---------- 动效降级 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ink-text::before,
+  .ink-text::after,
+  .api-link { animation: none !important; }
+  .api-link::before { transform: scale(1) !important; }
+}
+
+/* ---------- 文本选择：默认禁止，交互元素放开 ---------- */
+body, h1, p, .ink-text, .record-text, .content {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.api-link, input, a, .toast, .email-modal {
+  -webkit-user-select: auto;
+  pointer-events: auto;
+}
