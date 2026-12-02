@@ -65,6 +65,13 @@
     maxSplashes: 5
   };
 
+  // 设备分级：小屏 / 低端设备降低粒子密度与墨渍规模
+  const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
+  const smallScreen = window.innerWidth < 768;
+  const lowPower = (navigator.hardwareConcurrency || 4) <= 4 ||
+    (typeof navigator.deviceMemory === "number" && navigator.deviceMemory <= 4);
+  const tierScale = (smallScreen || lowPower || coarsePointer) ? 0.6 : 1;
+
   const inkCanvas = document.getElementById("ink-canvas");
   const bgCanvas = document.getElementById("bg-canvas");
   const inkCtx = inkCanvas.getContext("2d", { alpha: true });
@@ -76,6 +83,7 @@
 
   /* ---------- 主题墨色：读取 CSS 变量，供画布粒子着色；跟随系统明暗 ---------- */
   let inkRgb = { r: 0, g: 0, b: 0 };
+  let mistRgb = { r: 255, g: 255, b: 255 };
   let tintColor = "rgba(248,249,250,0.032)";
 
   function readThemeColors() {
@@ -90,6 +98,12 @@
         b: parseInt(hex.slice(4, 6), 16)
       };
     }
+    const mistMatch = /^(\d+),\s*(\d+),\s*(\d+)$/.exec(
+      styles.getPropertyValue("--mist-rgb").trim()
+    );
+    if (mistMatch) {
+      mistRgb = { r: +mistMatch[1], g: +mistMatch[2], b: +mistMatch[3] };
+    }
     const tint = styles.getPropertyValue("--canvas-tint").trim();
     if (tint) tintColor = tint;
     // 颜色随明暗切换，清掉渐变缓存以重建
@@ -98,6 +112,10 @@
 
   function inkColor(alpha) {
     return "rgba(" + inkRgb.r + "," + inkRgb.g + "," + inkRgb.b + "," + alpha + ")";
+  }
+
+  function mistColor(alpha) {
+    return "rgba(" + mistRgb.r + "," + mistRgb.g + "," + mistRgb.b + "," + alpha + ")";
   }
 
   readThemeColors();
@@ -113,16 +131,25 @@
   darkScheme.addEventListener("change", onSchemeChange);
 
   function resizeCanvases() {
-    inkCanvas.width = window.innerWidth;
-    inkCanvas.height = window.innerHeight;
-    bgCanvas.width = window.innerWidth;
-    bgCanvas.height = window.innerHeight;
+    const vv = window.visualViewport;
+    const width = vv ? Math.max(1, Math.round(vv.width)) : window.innerWidth;
+    const height = vv ? Math.max(1, Math.round(vv.height)) : window.innerHeight;
+    inkCanvas.width = width;
+    inkCanvas.height = height;
+    bgCanvas.width = width;
+    bgCanvas.height = height;
   }
 
-  window.addEventListener("resize", function () {
+  function scheduleResize() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(resizeCanvases, 80);
-  });
+  }
+
+  window.addEventListener("resize", scheduleResize);
+  window.addEventListener("orientationchange", scheduleResize);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", scheduleResize);
+  }
   resizeCanvases();
 
   // 双正弦扰动：用于墨点漂移方向
@@ -202,7 +229,7 @@
     this.x = x;
     this.y = y;
     this.angle = angle;
-    this.size = Math.min(intensity * 11, 22);
+    this.size = Math.min(intensity * 11, 22) * tierScale;
     this.opacity = Math.min(intensity * 0.85, 0.45);
     this.trail = [{ x: x, y: y }];
     this.maxTrailLength = 12;
@@ -268,7 +295,7 @@
     this.x = x;
     this.y = y;
     this.radius = 1;
-    this.maxRadius = 320 + strength * 110;
+    this.maxRadius = (320 + strength * 110) * tierScale;
     this.opacity = 0.85;
     this.speed = 8.5 + strength * 3.2;
     this.delay = delay || 0;
@@ -420,8 +447,11 @@
   }
 
   InkSplash.prototype.createSplash = function () {
+    const rippleCount = Math.round(9 * tierScale);
+    const sprayCount = Math.round(38 * tierScale);
+    const upCount = Math.round(6 * tierScale);
     // 涟漪层
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < rippleCount; i++) {
       this.ripples.push(new Ripple(
         this.x + (Math.random() - 0.5) * 12,
         this.y + (Math.random() - 0.5) * 12,
@@ -430,7 +460,7 @@
       ));
     }
     // 放射飞溅墨点
-    for (let i = 0; i < 38; i++) {
+    for (let i = 0; i < sprayCount; i++) {
       const angle = Math.random() * Math.PI * 2;
       const speed = 3.2 + Math.random() * 5.2;
       const dot = new InkDot();
@@ -440,11 +470,11 @@
       dot.speedX = Math.cos(angle) * speed;
       dot.speedY = Math.sin(angle) * speed;
       dot.opacity = Math.random() * 0.75 + 0.32;
-      dot.size = Math.random() * 4.2 + 2.1;
+      dot.size = (Math.random() * 4.2 + 2.1) * tierScale;
       this.particles.push(dot);
     }
     // 上抛墨点
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < upCount; i++) {
       const dot = new InkDot();
       dot.reset();
       dot.x = this.x + (Math.random() - 0.5) * 30;
@@ -568,9 +598,9 @@
   Mist.prototype.draw = function (ctx) {
     const pulse = Math.sin(this.pulsePhase) * 0.25 + 0.75;
     const gradient = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.size);
-    gradient.addColorStop(0, "rgba(255,255,255," + this.opacity * pulse + ")");
-    gradient.addColorStop(0.5, "rgba(255,255,255," + this.opacity * pulse * 0.5 + ")");
-    gradient.addColorStop(1, "rgba(255,255,255,0)");
+    gradient.addColorStop(0, mistColor(this.opacity * pulse));
+    gradient.addColorStop(0.5, mistColor(this.opacity * pulse * 0.5));
+    gradient.addColorStop(1, mistColor(0));
     ctx.fillStyle = gradient;
     ctx.beginPath();
     ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
@@ -591,8 +621,8 @@
   }
 
   const dots = Array.from({ length: dotCount() }, function () { return new InkDot(); });
-  const mountains = Array.from({ length: 5 }, function () { return new Mountain(); });
-  const mists = Array.from({ length: 7 }, function () { return new Mist(); });
+  const mountains = Array.from({ length: smallScreen ? 3 : 5 }, function () { return new Mountain(); });
+  const mists = Array.from({ length: (smallScreen || lowPower) ? 5 : 7 }, function () { return new Mist(); });
 
   const trails = [];
   const splashes = [];
@@ -603,6 +633,7 @@
   let lastTrailTime = 0;
 
   function handlePointer(clientX, clientY) {
+    startRender();
     const deltaX = clientX - lastTrailX;
     const deltaY = clientY - lastTrailY;
     trailIntensity = Math.min(Math.sqrt(deltaX * deltaX + deltaY * deltaY) * 0.1, 1.1);
@@ -632,6 +663,7 @@
   }, { passive: false });
 
   function addSplash(clientX, clientY) {
+    startRender();
     while (splashes.length >= CONFIG.maxSplashes) splashes.shift();
     splashes.push(new InkSplash(clientX, clientY));
   }
@@ -662,17 +694,27 @@
     if (copyButton) copyButton.focus();
   }
 
-  contactLink.addEventListener("click", function (e) {
-    e.preventDefault();
+  function openModalFromLink(e) {
+    if (e) e.preventDefault();
     // 按钮点击墨点动画
-    const splash = document.createElement("div");
-    splash.className = "ink-splash";
-    const rect = e.target.getBoundingClientRect();
-    splash.style.left = (e.clientX - rect.left) + "px";
-    splash.style.top = (e.clientY - rect.top) + "px";
-    e.target.appendChild(splash);
-    splash.addEventListener("animationend", function () { splash.remove(); });
+    if (e && e.clientX !== undefined) {
+      const splash = document.createElement("div");
+      splash.className = "ink-splash";
+      const rect = e.target.getBoundingClientRect();
+      splash.style.left = (e.clientX - rect.left) + "px";
+      splash.style.top = (e.clientY - rect.top) + "px";
+      e.target.appendChild(splash);
+      splash.addEventListener("animationend", function () { splash.remove(); });
+    }
     setTimeout(openModal, 280);
+  }
+
+  contactLink.addEventListener("click", openModalFromLink);
+  contactLink.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      openModalFromLink(e);
+    }
   });
 
   const EMAIL = "yizhiluoshang@gmail.com";
@@ -716,9 +758,7 @@
 
       if (copyButton) {
         copyButton.style.transition = "all 0.25s cubic-bezier(0.4,0,0.2,1)";
-        copyButton.style.background = "#111";
-        copyButton.style.color = "#fff";
-        copyButton.style.borderColor = "#111";
+        copyButton.classList.add("copied");
         copyButton.style.transform = "scale(0.985)";
         copyButton.innerHTML =
           '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
@@ -732,8 +772,8 @@
         closeModal();
         if (copyButton) {
           copyButton.innerHTML = originalButtonHtml;
-          copyButton.style.background = copyButton.style.color = copyButton.style.borderColor =
-            copyButton.style.transform = copyButton.style.opacity = "";
+          copyButton.classList.remove("copied");
+          copyButton.style.transform = copyButton.style.opacity = "";
           copyButton.disabled = false;
         }
       }, 1400);
@@ -775,7 +815,19 @@
 
   document.addEventListener("keydown", function (e) {
     if (!emailModal.classList.contains("show")) return;
-    if (e.key === "Escape") { e.preventDefault(); closeModal(); }
+    if (e.key === "Escape") { e.preventDefault(); closeModal(); return; }
+    // 弹窗内焦点循环：邮箱文本 ↔ 复制按钮
+    if (e.key === "Tab") {
+      const focusables = [emailText, copyButton].filter(Boolean);
+      if (focusables.length < 2) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault(); first.focus();
+      }
+    }
     if (e.key === "Enter") { e.preventDefault(); copyEmail(); }
   });
 
@@ -808,6 +860,9 @@
       }
     } catch (err) { /* 单帧异常不中断循环 */ }
 
+    // 降级动效：无交互粒子时暂停 rAF，避免空转耗电；指针活动时由 startRender 恢复
+    const interactive = trails.length > 0 || splashes.length > 0;
+    if (reduceMotion && !interactive) { rafId = null; return; }
     rafId = requestAnimationFrame(render);
   }
 
@@ -828,7 +883,8 @@
   function syncCounterText() {
     const counter = document.getElementById("vercount_value_site_pv");
     if (!counter) return;
-    const value = counter.textContent.trim() || "0";
+    const raw = counter.textContent.trim();
+    const value = /^\d+$/.test(raw) ? raw : "0";
     counter.setAttribute("data-text", value);
     counter.style.animation = "none";
     void counter.offsetWidth; // 触发重排以重置动画
@@ -841,6 +897,12 @@
     new MutationObserver(syncCounterText).observe(counter, {
       characterData: true, childList: true, subtree: true
     });
+    // 外部计数脚本加载较晚或被拦截时，轮询兜底同步，超时后停止
+    let polls = 0;
+    const pollTimer = setInterval(function () {
+      syncCounterText();
+      if (++polls >= 8) clearInterval(pollTimer);
+    }, 1000);
     setTimeout(syncCounterText, 800);
     setTimeout(syncCounterText, 2000);
   }
