@@ -20,6 +20,8 @@
   --modal-mask: rgba(0, 0, 0, 0.6);
   --toast-bg: rgba(0, 0, 0, 0.85);
   --canvas-tint: rgba(248, 249, 250, 0.032);
+  --mist-rgb: 255, 255, 255;
+  --focus-ring: rgba(26, 26, 26, 0.55);
 }
 
 /* 暗色（系统深色模式，水墨反色） */
@@ -34,6 +36,8 @@
     --modal-mask: rgba(0, 0, 0, 0.65);
     --toast-bg: rgba(232, 228, 216, 0.92);
     --canvas-tint: rgba(22, 24, 29, 0.05);
+    --mist-rgb: 232, 228, 216;
+    --focus-ring: rgba(232, 228, 216, 0.6);
   }
 }
 
@@ -65,9 +69,20 @@ p  { font-size: 1.35rem; margin: 0; }
   inset: 0;
   width: 100%;
   height: 100%;
+  touch-action: none;
 }
 #ink-canvas { z-index: 1; opacity: 0.15; filter: blur(1px); pointer-events: auto; }
 #bg-canvas  { z-index: 0; opacity: 0.3;  pointer-events: none; }
+
+/* ---------- 键盘焦点可见 ---------- */
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+.email:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+  border-radius: var(--radius-pill);
+}
 
 /* ---------- 主体布局 ---------- */
 .content {
@@ -107,6 +122,24 @@ p  { font-size: 1.35rem; margin: 0; }
   -webkit-text-stroke: 0.5px var(--ink-soft);
   text-shadow: 2px 2px 8px var(--ink-faint);
   margin: 0;
+}
+
+/* 首屏入场层次：标题先行，文案随后 */
+.content > h1 { animation: entrance 0.9s ease-out both; }
+.content > p  { animation: entrance 0.9s ease-out 0.18s both; }
+
+@keyframes entrance {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* 鼠标经过标题：轻微淡墨上浮反应 */
+.content h1.ink-text {
+  transition: transform 0.35s ease, letter-spacing 0.35s ease;
+}
+.content h1.ink-text:hover {
+  transform: translateY(-3px) scale(1.02);
+  letter-spacing: 4px;
 }
 
 .ink-text::before,
@@ -267,6 +300,11 @@ p  { font-size: 1.35rem; margin: 0; }
 }
 
 .modal-content button:hover { background: var(--ink); color: var(--on-ink); }
+.modal-content button.copied {
+  background: var(--ink);
+  color: var(--on-ink);
+  border-color: var(--ink);
+}
 .modal-content button:disabled { cursor: default; }
 
 /* ---------- Toast 提示 ---------- */
@@ -306,8 +344,11 @@ p  { font-size: 1.35rem; margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   .ink-text::before,
   .ink-text::after,
-  .api-link { animation: none !important; }
+  .api-link,
+  .content > h1,
+  .content > p { animation: none !important; }
   .api-link::before { transform: scale(1) !important; }
+  .content h1.ink-text { transition: none; }
 }
 
 /* ---------- 文本选择：默认禁止，交互元素放开 ---------- */
